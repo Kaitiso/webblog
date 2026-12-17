@@ -4,7 +4,7 @@ date: 2025-10-29T11:00:00-07:00
 lastmod: 2025-10-30T11:00:00-07:00
 cover: "/images/reimu2.webp"
 ---
-## ⛩️ Just a place where faith equals Reimu ⛩️
+## Just an IT student who.....hates coding!?
 
 - Wazzup, i’m just an IT student still learning my way through this world,  broke more code than I fixed, but like Reimu, i just deal with incidents as when they come.
 - I’m not a genius, just someone who enjoys programming, games and occasionally messing around with open-source projects without knowing exactly what the hell i’m doing.

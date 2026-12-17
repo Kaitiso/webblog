@@ -35,6 +35,8 @@ interface Bullet {
   bulletType: number;
   vx?: number;
   vy?: number;
+  ax?: number;
+  ay?: number;
 }
 
 interface Enemy {
@@ -194,7 +196,7 @@ class TouhouGame {
     bullet.onerror = () => {
       console.error('Failed to load bullet sprite');
     };
-    bullet.src = '/images/game-sprites/bullet/bullet.png';
+    bullet.src = '/images/game-sprites/bullet/bullet1.png';
 
     // Fairies
     for (let i = 0; i < 4; i++) {
@@ -322,6 +324,11 @@ class TouhouGame {
     this.startGame();
   }
 
+  private getTimeScale(deltaTime: number): number {
+    // Normalize to 60 FPS steps and clamp large frame jumps
+    const clamped = Math.min(deltaTime, 32);
+    return clamped / 16;
+  }
 
   private gameLoop(currentTime: number): void {
     if (!this.gameState.isRunning) return;
@@ -337,9 +344,9 @@ class TouhouGame {
 
   private update(deltaTime: number): void {
     this.updatePlayer(deltaTime);
-    this.updateBullets();
+    this.updateBullets(deltaTime);
     this.updateEnemies(deltaTime);
-    this.updateParticles();
+    this.updateParticles(deltaTime);
     
     if (!this.gameState.bossPhase) {
       this.updateScroll(deltaTime);
@@ -351,12 +358,13 @@ class TouhouGame {
     this.checkCollisions();
   }
   
-  private updateParticles(): void {
+  private updateParticles(deltaTime: number): void {
+    const scale = this.getTimeScale(deltaTime);
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
-      p.x += p.vx;
-      p.y += p.vy;
-      p.life--;
+      p.x += p.vx * scale;
+      p.y += p.vy * scale;
+      p.life -= scale;
       
       if (p.life <= 0) {
         this.particles.splice(i, 1);
@@ -365,10 +373,11 @@ class TouhouGame {
   }
 
   private updatePlayer(deltaTime: number): void {
+    const scale = this.getTimeScale(deltaTime);
     let movingLeft = false;
     let movingRight = false;
     
-    const speed = this.isSlowHeld ? this.player.speed * 0.4 : this.player.speed;
+    const speed = (this.isSlowHeld ? this.player.speed * 0.4 : this.player.speed) * scale;
     
     if (this.keys['arrowleft'] || this.keys['a']) {
       this.player.x = Math.max(0, this.player.x - speed);
@@ -508,7 +517,7 @@ class TouhouGame {
       }
       
       const fairyType = Math.floor(Math.random() * 4);
-      const patternType = Math.floor(Math.random() * 10); // 10 patterns now
+      const patternType = Math.floor(Math.random() * 14); // 14 patterns now
       const movementType = Math.floor(Math.random() * 6); // 6 movement types
       
       // Movement speed based on type
@@ -554,6 +563,7 @@ class TouhouGame {
 
 
   private updateEnemies(deltaTime: number): void {
+    const scale = this.getTimeScale(deltaTime);
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const enemy = this.enemies[i];
       const timeAlive = Date.now() - enemy.spawnTime;
@@ -561,38 +571,38 @@ class TouhouGame {
       // Movement patterns
       if (enemy.movementType === 0) {
         // Slow straight down
-        enemy.x += enemy.vx;
-        enemy.y += enemy.vy;
+        enemy.x += enemy.vx * scale;
+        enemy.y += enemy.vy * scale;
       } else if (enemy.movementType === 1) {
         // Fast straight down
-        enemy.y += enemy.vy;
+        enemy.y += enemy.vy * scale;
       } else if (enemy.movementType === 2) {
         // Arc movement
-        enemy.x += Math.sin(timeAlive / 500) * 2;
-        enemy.y += enemy.vy;
+        enemy.x += Math.sin(timeAlive / 500) * 2 * scale;
+        enemy.y += enemy.vy * scale;
       } else if (enemy.movementType === 3) {
         // Zigzag
-        enemy.x += Math.sin(timeAlive / 200) * 3;
-        enemy.y += enemy.vy;
+        enemy.x += Math.sin(timeAlive / 200) * 3 * scale;
+        enemy.y += enemy.vy * scale;
       } else if (enemy.movementType === 4) {
         // Move then stop and circle
         if (enemy.targetY && enemy.y < enemy.targetY) {
-          enemy.y += enemy.vy;
+          enemy.y += enemy.vy * scale;
         } else {
           enemy.isStationary = true;
-          enemy.x += Math.cos(timeAlive / 300) * 2;
-          enemy.y += Math.sin(timeAlive / 300) * 2;
+          enemy.x += Math.cos(timeAlive / 300) * 2 * scale;
+          enemy.y += Math.sin(timeAlive / 300) * 2 * scale;
         }
       } else {
         // Stop then circle multiple times
         if (timeAlive < 1000) {
-          enemy.y += enemy.vy;
+          enemy.y += enemy.vy * scale;
         } else {
           enemy.isStationary = true;
           const radius = 30;
           const speed = timeAlive / 400;
-          enemy.x += Math.cos(speed) * 1.5;
-          enemy.y += Math.sin(speed) * 1.5;
+          enemy.x += Math.cos(speed) * 1.5 * scale;
+          enemy.y += Math.sin(speed) * 1.5 * scale;
         }
       }
       
@@ -793,7 +803,7 @@ class TouhouGame {
           vy: Math.sin(angle) * speed
         });
       }
-    } else {
+    } else if (enemy.patternType === 9) {
       // Random spray (6 bullets random directions)
       for (let i = 0; i < 6; i++) {
         const angle = Math.random() * Math.PI * 2;
@@ -811,6 +821,100 @@ class TouhouGame {
           vy: Math.sin(angle) * speed
         });
       }
+    } else if (enemy.patternType === 10) {
+      // Rotating ring (dense but smooth)
+      const count = 10;
+      const baseAngle = Date.now() / 300;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 / count) * i + baseAngle;
+        const speed = 1.8;
+        enemy.bullets.push({
+          x: enemyCenterX - 6,
+          y: enemyCenterY - 6,
+          width: 10,
+          height: 10,
+          speed: speed,
+          type: 'enemy',
+          bulletType: (enemy.fairyType + i) % 8,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed
+        });
+      }
+    } else if (enemy.patternType === 11) {
+      // Dense fan toward player
+      const dx = playerCenterX - enemyCenterX;
+      const dy = playerCenterY - enemyCenterY;
+      const baseAngle = Math.atan2(dy, dx);
+      for (let i = -3; i <= 3; i++) {
+        const angle = baseAngle + i * 0.1;
+        const speed = 2 + Math.abs(i) * 0.15;
+        enemy.bullets.push({
+          x: enemyCenterX - 6,
+          y: enemyCenterY - 6,
+          width: 11,
+          height: 11,
+          speed: speed,
+          type: 'enemy',
+          bulletType: (enemy.fairyType + i + 8) % 8,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed
+        });
+      }
+    } else if (enemy.patternType === 12) {
+      // Spiral drip (accelerating)
+      const angle = Date.now() / 250;
+      for (let i = 0; i < 5; i++) {
+        const a = angle + i * 0.5;
+        const speed = 1.2;
+        enemy.bullets.push({
+          x: enemyCenterX - 6,
+          y: enemyCenterY - 6,
+          width: 12,
+          height: 12,
+          speed: speed,
+          type: 'enemy',
+          bulletType: (enemy.fairyType + 2) % 8,
+          vx: Math.cos(a) * speed,
+          vy: Math.sin(a) * speed,
+          ay: 0.015 // accelerate downward softly
+        });
+      }
+    } else if (enemy.patternType === 13) {
+      // Curtain sweep
+      const direction = enemyCenterX < this.canvas.width / 2 ? 1 : -1;
+      const baseAngle = Math.PI * 0.65 * direction;
+      for (let i = 0; i < 8; i++) {
+        const angle = baseAngle + (i - 3.5) * 0.06 * direction;
+        const speed = 2.4;
+        enemy.bullets.push({
+          x: enemyCenterX - 6,
+          y: enemyCenterY - 6,
+          width: 10,
+          height: 10,
+          speed: speed,
+          type: 'enemy',
+          bulletType: (enemy.fairyType + 5) % 8,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed
+        });
+      }
+    } else {
+      // Default fallback: simple aimed
+      const dx = playerCenterX - enemyCenterX;
+      const dy = playerCenterY - enemyCenterY;
+      const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+      const speed = 2.3;
+      enemy.bullets.push({
+        x: enemyCenterX - 6,
+        y: enemyCenterY - 6,
+        width: 12,
+        height: 12,
+        speed: speed,
+        type: 'enemy',
+        bulletType: (enemy.fairyType + 1) % 8,
+        vx: (dx / dist) * speed,
+        vy: (dy / dist) * speed
+      });
     }
   }
 
@@ -904,7 +1008,7 @@ class TouhouGame {
     const playerCenterY = this.player.y + this.player.height / 2;
     
     // Change pattern based on time (cycles through patterns)
-    const patternCycle = Math.floor(Date.now() / 2500) % 12; // Change every 2.5 seconds, 12 patterns
+    const patternCycle = Math.floor(Date.now() / 2500) % 15; // Change every 2.5 seconds, 15 patterns
     
     if (patternCycle === 0) {
       // Phase 1: Circular pattern with bullet type 0
@@ -1150,8 +1254,82 @@ class TouhouGame {
           });
         }
       }
+    } else if (patternCycle === 11) {
+      // Pattern 12: Accelerating rain
+      const count = 18;
+      for (let i = 0; i < count; i++) {
+        const angle = Math.PI * 0.5 + (i - count / 2) * 0.02;
+        const speed = 1.2 + Math.random() * 0.6;
+        this.boss.bullets.push({
+          x: bossCenterX - 6 + (i - count / 2) * 5,
+          y: bossCenterY - 6,
+          width: 12,
+          height: 12,
+          speed: speed,
+          type: 'enemy',
+          bulletType: i % 8,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          ay: 0.02
+        });
+      }
+    } else if (patternCycle === 12) {
+      // Pattern 13: Alternating fan with wobble
+      const baseAngle = Math.atan2(playerCenterY - bossCenterY, playerCenterX - bossCenterX);
+      for (let i = -5; i <= 5; i++) {
+        const angle = baseAngle + i * 0.1 + Math.sin(Date.now() / 400) * 0.2;
+        const speed = 2.3;
+        this.boss.bullets.push({
+          x: bossCenterX - 6,
+          y: bossCenterY - 6,
+          width: 12,
+          height: 12,
+          speed: speed,
+          type: 'enemy',
+          bulletType: (i + 8) % 8,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed
+        });
+      }
+    } else if (patternCycle === 13) {
+      // Pattern 14: Ring + aimed core
+      const ringCount = 14;
+      const ringAngle = Date.now() / 300;
+      for (let i = 0; i < ringCount; i++) {
+        const angle = (Math.PI * 2 / ringCount) * i + ringAngle;
+        const speed = 2;
+        this.boss.bullets.push({
+          x: bossCenterX - 6,
+          y: bossCenterY - 6,
+          width: 12,
+          height: 12,
+          speed: speed,
+          type: 'enemy',
+          bulletType: i % 8,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed
+        });
+      }
+      const dx = playerCenterX - bossCenterX;
+      const dy = playerCenterY - bossCenterY;
+      const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+      const coreSpeed = 4;
+      for (let j = -1; j <= 1; j++) {
+        const angle = Math.atan2(dy, dx) + j * 0.08;
+        this.boss.bullets.push({
+          x: bossCenterX - 6,
+          y: bossCenterY - 6,
+          width: 14,
+          height: 14,
+          speed: coreSpeed,
+          type: 'enemy',
+          bulletType: (j + 4) % 8,
+          vx: Math.cos(angle) * coreSpeed,
+          vy: Math.sin(angle) * coreSpeed
+        });
+      }
     } else {
-      // Pattern 12: Spiral galaxy (continuous spiral)
+      // Pattern 15: Spiral galaxy (continuous spiral)
       const arms = 3;
       const bulletsPerArm = 10;
       const time = Date.now() / 100;
@@ -1179,12 +1357,15 @@ class TouhouGame {
   }
 
 
-  private updateBullets(): void {
+  private updateBullets(deltaTime: number): void {
+    const scale = this.getTimeScale(deltaTime);
     // Player bullets - remove when off screen (optimized)
     for (let i = this.player.bullets.length - 1; i >= 0; i--) {
       const bullet = this.player.bullets[i];
-      bullet.x += bullet.vx!;
-      bullet.y += bullet.vy!;
+      if (bullet.ax) bullet.vx! += bullet.ax * scale;
+      if (bullet.ay) bullet.vy! += bullet.ay * scale;
+      bullet.x += bullet.vx! * scale;
+      bullet.y += bullet.vy! * scale;
       
       // Remove if out of bounds (smaller buffer for performance)
       if (bullet.y < -10 || bullet.y > this.canvas.height + 10 || 
@@ -1197,8 +1378,10 @@ class TouhouGame {
     for (const enemy of this.enemies) {
       for (let i = enemy.bullets.length - 1; i >= 0; i--) {
         const bullet = enemy.bullets[i];
-        bullet.x += bullet.vx!;
-        bullet.y += bullet.vy!;
+        if (bullet.ax) bullet.vx! += bullet.ax * scale;
+        if (bullet.ay) bullet.vy! += bullet.ay * scale;
+        bullet.x += bullet.vx! * scale;
+        bullet.y += bullet.vy! * scale;
         
         if (bullet.y < -10 || bullet.y > this.canvas.height + 10 || 
             bullet.x < -10 || bullet.x > this.canvas.width + 10) {
@@ -1210,8 +1393,10 @@ class TouhouGame {
     // Orphan bullets - remove when off screen (optimized)
     for (let i = this.orphanBullets.length - 1; i >= 0; i--) {
       const bullet = this.orphanBullets[i];
-      bullet.x += bullet.vx!;
-      bullet.y += bullet.vy!;
+      if (bullet.ax) bullet.vx! += bullet.ax * scale;
+      if (bullet.ay) bullet.vy! += bullet.ay * scale;
+      bullet.x += bullet.vx! * scale;
+      bullet.y += bullet.vy! * scale;
       
       if (bullet.y < -10 || bullet.y > this.canvas.height + 10 || 
           bullet.x < -10 || bullet.x > this.canvas.width + 10) {
@@ -1223,8 +1408,10 @@ class TouhouGame {
     if (this.boss) {
       for (let i = this.boss.bullets.length - 1; i >= 0; i--) {
         const bullet = this.boss.bullets[i];
-        bullet.x += bullet.vx!;
-        bullet.y += bullet.vy!;
+        if (bullet.ax) bullet.vx! += bullet.ax * scale;
+        if (bullet.ay) bullet.vy! += bullet.ay * scale;
+        bullet.x += bullet.vx! * scale;
+        bullet.y += bullet.vy! * scale;
         
         if (bullet.y < -10 || bullet.y > this.canvas.height + 10 || 
             bullet.x < -10 || bullet.x > this.canvas.width + 10) {

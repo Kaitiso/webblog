@@ -3,7 +3,8 @@ cdn_jsdelivr_npm: https://cdn.jsdelivr.net/npm/
 fastly_jsdelivr_gh: https://fastly.jsdelivr.net/gh/
 fastly_jsdelivr_npm: https://fastly.jsdelivr.net/npm/
 unpkg: https://unpkg.com/
-webcache: https://npm.webcache.cn/
+# Use a widely reachable CDN instead of npm.webcache.cn to avoid timeouts
+webcache: https://cdn.jsdelivr.net/npm/
 local: /resources/ # Local resources path. If your baseURL contains a subdirectory, you need to add it here.
 
 
