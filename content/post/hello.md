@@ -11,7 +11,7 @@ tags:
   - Touhou
 ---
 
-## ⛩️ The Shrine I Didn’t Mean to Build ⛩️
+## The Shrine I Didn’t Mean to Build 
 
 - Honestly... i didn’t plan to make a blog at all. I was just surfing the internet, doing nothing important ~as usual...( ⓛ ω ⓛ *) Then, out of nowhere, i saw this theme… with Reimu Hakurei from Touhou Project
 - And that was it, my brain went “Welp, i guess i have to do something with that thing. For my beloved Reimu.”
@@ -19,13 +19,13 @@ tags:
 
 ![Reimu theme.](/images/reimu3.webp)
 - Source: 緒方TANK
-### ☕ The Lazy Coder’s Confession
+### The Lazy Coder’s Confession
 
 - To be honest, i’m not good at coding. Half the time, i have no idea what tf i’m doing. The other half, i’m debugging code i broke five minutes ago.  
 - I’m lazy af, if there’s no incident, i just… do nothing. But the moment something fun, i’m suddenly full of energy. Like Reimu seeing donation money or me discovering a pretty Reimu theme for my site. ( ˘͈ ᵕ ˘͈♡)  
 
 
-### 🌸 Coding Feels Different This Time
+### Coding Feels Different This Time
 
 - Usually, i just code because i ***"Have to"*** like assignments, projects, deadlines,...
 
@@ -39,7 +39,7 @@ though somehow it will be probably broken again soon ᗜ⁔ᗜ
 - Source: Symposium of Post-mysticism Bunbunmaru Newspaper
 
 
-### 💭 So... What’s Next?
+### So... What’s Next?
 
 
 - I don’t know. Maybe i’ll post something someday, about coding, games or just random thoughts when i’m not too lazy.  
