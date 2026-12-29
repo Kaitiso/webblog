@@ -567,3 +567,13 @@ mjx-container {
     display: none;
   }
 }
+
+// Image credit line, used by the "source" shortcode
+.article-entry p.img-source {
+  margin: -0.5em 0 1.5em;
+  font-size: 0.8em;
+  font-style: italic;
+  line-height: 1.5;
+  text-align: center;
+  opacity: 0.55;
+}
