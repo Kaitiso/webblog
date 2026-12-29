@@ -3,7 +3,7 @@ title: "Not Alone This Christmas"
 date: 2026-12-24T21:00:00+07:00
 lastmod: 2026-12-30T00:00:00+07:00
 cover: "/images/xmas/cover.webp"
-draft: true
+draft: false
 categories:
   - Not Coding
 tags:
