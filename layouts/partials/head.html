@@ -70,6 +70,11 @@
 {{- end -}}
 <!-- open-graph -->
 {{- if .Site.Params.open_graph.enable -}}
+  {{- /* Social previews need an absolute image URL; fall back to the banner when there is no image cover */ -}}
+  {{- $ogImage := .Site.Params.banner | absURL -}}
+  {{- if and .Params.cover (not (strings.HasPrefix .Params.cover "rgb")) -}}
+    {{- $ogImage = .Params.cover | absURL -}}
+  {{- end -}}
   <meta property="og:type" content="website" />
   <meta property="og:title" content="{{ $title | safeHTML }}" />
   <meta
@@ -83,7 +88,7 @@
   />
   <meta
     property="og:image"
-    content="{{ (.Params.cover | relURL) | default (.Site.Params.banner | relURL) }}"
+    content="{{ $ogImage }}"
   />
   <meta property="article:author" content="{{ .Site.Params.author | safeHTML }}" />
   <meta property="article:published_time" content="{{ .Date.Format "2006-01-02T15:04:05-07:00" }}" />
@@ -93,7 +98,7 @@
   {{- end -}}
   {{- $openGraphOptions := .Site.Params.open_graph.options -}}
   <meta name="twitter:card" content="{{ $openGraphOptions.twitter_card | default "summary" }}" />
-  <meta name="twitter:image" content="{{ $openGraphOptions.twitter_image | default (.Params.cover | relURL) | default (.Site.Params.banner | relURL) }}" />
+  <meta name="twitter:image" content="{{ $openGraphOptions.twitter_image | default $ogImage }}" />
   {{- if $openGraphOptions.twitter_site -}}
     <meta name="twitter:site" content="{{ $openGraphOptions.twitter_site }}" />
   {{- end -}}
