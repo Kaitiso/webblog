@@ -1,4 +1,4 @@
-baseURL = 'https://webblog-kaitiso.vercel.app/'
+baseURL = 'https://nguyenblog.vercel.app/'
 languageCode = 'zh-cn'
 title = 'Blog of Faith and Foolishness'
 theme = 'reimu'
